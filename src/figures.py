@@ -57,7 +57,7 @@ def timeline(group="G3_ch456_B"):
     x = L[L.grp == group].iloc[200:450]
     fig, ax = plt.subplots(figsize=(14, 4.5))
     ax.fill_between(x.gidx, x.pred - x.half, x.pred + x.half, color="#1f77b4", alpha=0.18,
-                    label="90% confidence interval")
+                    label="90% prediction interval")
     ax.plot(x.gidx, x.y, c="k", lw=0.8, label="actual MRR (hidden unless measured)")
     ax.plot(x.gidx, x.pred, c="#1f77b4", lw=1.2, label="VM prediction")
     m = x[x.measured]
@@ -68,7 +68,7 @@ def timeline(group="G3_ch456_B"):
     ax.axhline(x.hi_spec.iloc[0], c="grey", ls=":", lw=1, label="spec limits")
     ax.set_xlabel(f"wafer index in {group}")
     ax.set_ylabel("MRR")
-    ax.set_title("Replay: VM + confidence interval with 10% fixed sampling (purple = dresser/head maintenance)")
+    ax.set_title("Replay: VM + prediction interval with 10% fixed sampling (purple = dresser/head maintenance)")
     ax.legend(fontsize=8, ncol=3, loc="lower left")
     fig.tight_layout()
     fig.savefig(FIG / "timeline.png", dpi=150)

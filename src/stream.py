@@ -1,4 +1,4 @@
-"""Time-ordered replay of the CMP line with a VM model, confidence intervals and
+"""Time-ordered replay of the CMP line with a VM model, prediction intervals and
 a metrology sampling policy.
 
 Every wafer arrives in real time order. The system:

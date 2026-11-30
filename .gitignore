@@ -6,3 +6,11 @@ __pycache__/
 data/
 *.log
 results/tabpfn_errors/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

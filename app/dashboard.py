@@ -40,7 +40,7 @@ def load_csv(name: str):
 
 st.title("CMP Virtual Metrology Monitor")
 st.caption("PHM 2016 CMP data replayed in time order. The VM predicts every wafer's material "
-           "removal rate, attaches a 90% confidence interval, and decides which wafers go to "
+           "removal rate, attaches a 90% prediction interval, and decides which wafers go to "
            "physical metrology. True values are revealed only for measured wafers, after a delay.")
 
 with st.sidebar:
