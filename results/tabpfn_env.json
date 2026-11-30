@@ -1,0 +1,56 @@
+{
+  "tabpfn": "10.3.0",
+  "torch": "2.14.1+cu126",
+  "weights": "TabPFN v2 regressor (ungated)",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "rows": [
+    {
+      "n_ctx": 200,
+      "n_estimators": 4,
+      "sec_per_call": 0.36032830000234145,
+      "peak_vram_mb": 110.71337890625
+    },
+    {
+      "n_ctx": 200,
+      "n_estimators": 8,
+      "sec_per_call": 0.5693106333346805,
+      "peak_vram_mb": 111.09521484375
+    },
+    {
+      "n_ctx": 700,
+      "n_estimators": 4,
+      "sec_per_call": 0.7586339999979828,
+      "peak_vram_mb": 305.10595703125
+    },
+    {
+      "n_ctx": 700,
+      "n_estimators": 8,
+      "sec_per_call": 1.4629694666606763,
+      "peak_vram_mb": 305.48779296875
+    },
+    {
+      "n_ctx": 1500,
+      "n_estimators": 4,
+      "sec_per_call": 1.6672703666651312,
+      "peak_vram_mb": 595.84619140625
+    },
+    {
+      "n_ctx": 1500,
+      "n_estimators": 8,
+      "sec_per_call": 3.303599333332386,
+      "peak_vram_mb": 596.22802734375
+    },
+    {
+      "n_ctx": 2600,
+      "n_estimators": 4,
+      "sec_per_call": 3.294276333336408,
+      "peak_vram_mb": 997.99755859375
+    },
+    {
+      "n_ctx": 2600,
+      "n_estimators": 8,
+      "sec_per_call": 6.488438333331335,
+      "peak_vram_mb": 998.37939453125
+    }
+  ]
+}

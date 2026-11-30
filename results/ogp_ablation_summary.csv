@@ -1,0 +1,3 @@
+variant,rmse_all,rmse_post_maint,coverage,native_coverage,ms_per_wafer,B1_rmse,d_rmse_all,lo_rmse_all,hi_rmse_all,boot_p_rmse_all,t_p_rmse_all,verdict_rmse_all,d_rmse_post_maint,lo_rmse_post_maint,hi_rmse_post_maint,boot_p_rmse_post_maint,t_p_rmse_post_maint,verdict_rmse_post_maint,wins_of_5
+A-matern,6.5189,8.5342,0.8894,0.824,179.5475,6.6595,-0.1405,-0.35,0.081,0.198,0.3187,no significant difference,0.2945,-0.4981,1.1044,0.481,0.3853,no significant difference,3
+A-pooled,8.4634,8.7553,0.9073,0.8225,409.7465,6.6595,1.804,1.2508,2.3551,0.0005,0.0097,worse than B1,0.5156,-0.7222,1.9684,0.417,0.4671,no significant difference,0
