@@ -12,6 +12,12 @@ This project uses real CMP data from PHM 2016 to compare three kinds of VM model
 
 Each model outputs an MRR prediction and a 90% prediction interval.
 
+**Highlights**
+
+- Built a time-ordered virtual metrology pipeline on real CMP data with a 10% measurement budget, a 10-wafer result delay and consumable changes.
+- Reached an RMSE of 4.97 with TabPFN v2, down from 8.20 with no metrology and close to the 4.57 of measuring every wafer (89% of the possible gain). Outperformed LightGBM (5.29) and my reimplementation of a 2025 NIST Gaussian process method (6.66).
+- Added 90% prediction intervals that widen with time since the last measurement and after dresser or head changes, showing when a prediction can be trusted. Coverage stayed at about 93% right after maintenance, versus 84% when the intervals did not widen. Cut false alarms from 43 to 15 with the LightGBM version, compared with measuring wafers after each maintenance.
+
 ## Key results
 
 10% metrology budget, measurements returned 10 wafers later, mean over 5 starting points:
@@ -226,9 +232,9 @@ At a 10% budget the rule used only 8.5%. At a 15% budget it actually used 13.3%,
 | EWMA weight 0.5 | 5.24 | −0.05 | 0.10 | |
 | Kalman filter instead of EWMA | 5.34 | +0.05 | 0.39 | |
 | Budget allocated by drift speed | 5.27 | −0.02 | 0.73 | |
-| Fixed-width interval | 5.29 | 0 | – | 88.5% / **83.8%** |
+| Interval does not widen with time or maintenance | 5.29 | 0 | – | 88.5% / **83.8%** |
 
-If the interval does not widen with time since the last correction, coverage right after maintenance falls to 84%. Raw data: `results/main.csv`, `results/ablation.csv`, `results/delay.csv`.
+If the interval does not widen with time since the last measurement or after maintenance, coverage right after maintenance falls to 84%. Raw data: `results/main.csv`, `results/ablation.csv`, `results/delay.csv`.
 </details>
 
 ## Research findings and negative results
