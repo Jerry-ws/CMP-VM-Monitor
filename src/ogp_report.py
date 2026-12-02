@@ -1,5 +1,5 @@
 """Tables, paired tests (same block bootstrap as the TabPFN experiment) and figure for the
-OGP-style baseline, compared with V1 (LightGBM system) and V2 (TabPFN)."""
+OGP-style baseline, compared with V1 (LightGBM + EWMA) and V2 (TabPFN)."""
 from __future__ import annotations
 
 import numpy as np
@@ -44,7 +44,7 @@ def figure(S):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     col = {"V1": "#1f77b4", "V2": "#ff7f0e", "B1": "#2ca02c", "B2": "#d62728", "B3": "#9467bd"}
-    lab = {"V1": "V1 LightGBM + EWMA (system)", "V2": "V2 TabPFN + EWMA",
+    lab = {"V1": "V1 LightGBM + EWMA", "V2": "V2 TabPFN + EWMA",
            "B1": "B1 OGP-style, fixed sampling", "B2": "B2 OGP-style, variance sampling (top share)",
            "B3": "B3 OGP-style, paper DS shape (t = 0.8 on fixed candidates)"}
     fig, ax = plt.subplots(1, 2, figsize=(14, 4.6))

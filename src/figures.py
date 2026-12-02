@@ -19,7 +19,7 @@ RES = ROOT / "results"
 FIG = RES / "figures"
 COLORS = {"fixed": "#1f77b4", "rule": "#d62728", "random": "#7f7f7f",
           "uncertainty": "#ff7f0e", "smart": "#2ca02c"}
-LABELS = {"fixed": "Fixed per-group sampling (system)", "rule": "Maintenance rule",
+LABELS = {"fixed": "Fixed per-group sampling", "rule": "Maintenance rule",
           "random": "Random", "uncertainty": "Per-wafer uncertainty", "smart": "Drift-aware allocation"}
 
 
@@ -79,6 +79,7 @@ def ablation():
     if not p.exists():
         return
     df = pd.read_csv(p)
+    df["variant"] = df.variant.str.replace(" (system)", "", regex=False)
     g = df.groupby("variant")
     t = pd.DataFrame({"rmse": g.rmse_all.mean(), "rmse_sd": g.rmse_all.std(),
                       "coverage": g.coverage.mean(), "coverage_post": g.coverage_post_maint.mean(),

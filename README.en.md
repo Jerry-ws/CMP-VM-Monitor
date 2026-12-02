@@ -6,7 +6,7 @@ Metrology is a bottleneck in a wafer fab, and not every wafer can be measured. V
 
 This project uses real CMP data from PHM 2016 to compare three kinds of VM model under a **limited metrology budget with delayed measurement results**:
 
-- LightGBM with EWMA bias correction (the original version)
+- LightGBM with EWMA bias correction
 - the tabular foundation model TabPFN v2
 - the online Gaussian process published by NIST in 2025, which I implemented from the paper because the authors' code is not public
 
@@ -29,7 +29,7 @@ Each model outputs an MRR prediction and a 90% prediction interval.
 | NIST OGP-style, fixed sampling | 6.66 | 8.24 | 88.3% |
 | NIST OGP-style, fixed sampling + the same EWMA | 6.21 | 6.62 | 89.1% |
 | Measure after maintenance (rule) | 5.75 | 5.66 | 90.7% |
-| **LightGBM + EWMA (original version)** | **5.29** | 5.84 | 91.8% |
+| **LightGBM + EWMA** | **5.29** | 5.84 | 91.8% |
 | **TabPFN v2 + EWMA** | **4.97** | **5.17** | 92.0% |
 | Reference: measure every wafer (LightGBM, same 10-wafer delay) | 4.57 | 4.12 | 89.7% |
 
@@ -39,7 +39,7 @@ Each model outputs an MRR prediction and a 90% prediction interval.
 - Coverage is the share of actual values that fall inside the 90% prediction interval. It should be close to 90%; well below 90% means the interval is too narrow and overconfident.
 - Against the measure-after-maintenance rule, RMSE is 8% lower (p = 0.017) and false alarms fall from 43 to 15. At a 5% budget the gap is larger: 8 false alarms against 104.
 - TabPFN v2 is significantly better than LightGBM at 3–10% budgets (6–13% lower RMSE). At 20% and 1% no significant difference was observed.
-- NIST OGP-style is significantly worse at every budget (p < 0.001). Even with the same EWMA bias correction, its RMSE is 0.93 higher than the original LightGBM version's.
+- NIST OGP-style is significantly worse at every budget (p < 0.001). Even with the same EWMA bias correction, its RMSE is 0.93 higher than LightGBM + EWMA.
 
 ## System overview
 
@@ -139,7 +139,7 @@ Here $`\mathcal H`$ is the history and $`\mathcal M`$ the set of wafers sent to 
 
 | Metrology budget | 20% | 10% | 5% | 3% | 1% |
 |---|---|---|---|---|---|
-| LightGBM + EWMA (original version) | 4.97 | 5.29 | 5.56 | 6.30 | 6.57 |
+| LightGBM + EWMA | 4.97 | 5.29 | 5.56 | 6.30 | 6.57 |
 | TabPFN v2 + EWMA | 4.92 | **4.97** | **5.16** | **5.51** | 6.81 |
 | Difference | no significant difference observed | **−6%** | **−7%** | **−13%** | no significant difference observed |
 
@@ -178,14 +178,14 @@ Han et al. (IEEE TSM 2025) proposed an online Gaussian process (OGP) VM on the s
 
 | Metrology budget | 20% | 10% | 5% | 3% | 1% |
 |---|---|---|---|---|---|
-| LightGBM + EWMA (original version) | **4.97** | **5.29** | **5.56** | **6.30** | **6.57** |
+| LightGBM + EWMA | **4.97** | **5.29** | **5.56** | **6.30** | **6.57** |
 | OGP, fixed sampling | 6.39 | 6.66 | 7.39 | 7.97 | 9.33 |
 | OGP, fixed sampling + EWMA | – | 6.21 | – | – | – |
 | OGP, variance sampling (measured share matched to budget) | 7.05 | 7.24 | 8.08 | 8.86 | 9.77 |
 | OGP, paper setting t = 0.8 (actual measured share) | 8.42 (18.3%) | 8.43 (9.5%) | 8.93 (4.9%) | 8.87 (3.2%) | 9.54 (1.4%) |
 
 - **Every version is significantly worse at every budget** (p < 0.001). The EWMA version was run at 10% only.
-- **GP check on the official split**: on the official split, with plenty of labels and no delay, the GP is comparable to LightGBM (MSE 8.8–10.1 vs 8.8–9.7). The gap is therefore not caused by a weak GP implementation. A likely reason is that, with few and delayed labels, the GP adapts poorly to changes after maintenance: its post-maintenance RMSE is 8–10.5, against 5–7 for the original LightGBM version.
+- **GP check on the official split**: on the official split, with plenty of labels and no delay, the GP is comparable to LightGBM (MSE 8.8–10.1 vs 8.8–9.7). The gap is therefore not caused by a weak GP implementation. A likely reason is that, with few and delayed labels, the GP adapts poorly to changes after maintenance: its post-maintenance RMSE is 8–10.5, against 5–7 for LightGBM.
 - **Sampling selection bias**: wafers chosen by variance are mostly atypical (RMSE 8.61 on them against 7.08 on unmeasured wafers). Updating the model on them may lower overall accuracy, and stretches of up to 411 wafers go unmeasured. This is a likely explanation, not a causal proof.
 - The GP's own 90% interval covers only 75–84% overall and 61–77% after maintenance. With this project's adaptive conformal step it rises to 86–91%.
 - A Matern kernel showed no significant difference (p = 0.20), and a single GP shared by all groups was worse, so one GP per group is kept.
@@ -213,22 +213,22 @@ The paper's conclusion holds in its own setting (no metrology delay, linear comp
 | Sampling policy | Share measured | RMSE | Coverage | False alarms |
 |---|---|---|---|---|
 | No metrology | 0% | 8.20 | – | – |
-| **Fixed per-group sampling (original version)** | 10.0% | **5.29** | 91.8% | **15** |
+| **Fixed per-group sampling** | 10.0% | **5.29** | 91.8% | **15** |
 | Budget allocated by drift speed | 9.8% | 5.27 | 91.2% | 17 |
 | Most uncertain wafers | 10.9% | 5.32 | 91.7% | 25 |
 | Random | 10.1% | 5.54 | 91.7% | 28 |
 | Measure after maintenance (rule) | 8.5% | 5.75 | 90.7% | 43 |
 | Measure every wafer | 100% | 4.57 | 89.7% | 19 |
 
-At a 10% budget the rule used only 8.5%. At a 15% budget it actually used 13.3%, and its RMSE of 5.36 was still worse than the original version at 10%. At 15% and 20% no significant difference was observed between the two. Each 10 wafers of metrology delay adds about 0.4–0.5 RMSE.
+At a 10% budget the rule used only 8.5%. At a 15% budget it actually used 13.3%, and its RMSE of 5.36 was still worse than fixed per-group sampling at 10%. At 15% and 20% no significant difference was observed between the two. Each 10 wafers of metrology delay adds about 0.4–0.5 RMSE.
 </details>
 
 <details>
 <summary>Ablations (10% budget)</summary>
 
-| Version | RMSE | Difference from original | p | Coverage (all / after maintenance) |
+| Version | RMSE | Difference from full model | p | Coverage (all / after maintenance) |
 |---|---|---|---|---|
-| Original version | 5.29 | – | – | 91.8% / 92.7% |
+| Full model (fixed sampling + EWMA + self-adjusting interval) | 5.29 | – | – | 91.8% / 92.7% |
 | No bias correction | 6.56 | +1.27 | 0.002 | 90.6% / 91.9% |
 | EWMA weight 0.1 | 5.71 | +0.42 | 0.004 | |
 | EWMA weight 0.5 | 5.24 | −0.05 | 0.10 | |

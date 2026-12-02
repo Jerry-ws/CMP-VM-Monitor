@@ -40,7 +40,7 @@ def grid(name: str) -> list[dict]:
             jobs.append(dict(policy=p, rate=0.10, seed=sd, warmup_frac=WARMUPS[sd]))
     elif name == "ablation":
         variants = {
-            "A0 fixed + EWMA + adaptive interval (system)": dict(policy="fixed"),
+            "A0 fixed + EWMA + adaptive interval": dict(policy="fixed"),
             "A1 no bias update": dict(policy="fixed", ewma=0.0),
             "A2 EWMA weight 0.1": dict(policy="fixed", ewma=0.1),
             "A3 EWMA weight 0.5": dict(policy="fixed", ewma=0.5),

@@ -141,6 +141,7 @@ with tab3:
     dl = load_csv("delay.csv")
     if ab is not None:
         st.subheader("Ablations (10% budget)")
+        ab = ab.assign(variant=ab.variant.str.replace(" (system)", "", regex=False))
         t = ab.groupby("variant").agg(rmse=("rmse_all", "mean"), rmse_sd=("rmse_all", "std"),
                                       coverage=("coverage", "mean"),
                                       false_alarms=("false_alarms", "mean")).round(3)
@@ -158,7 +159,7 @@ with tab3:
 # ---------------------------------------------------------------------------------------
 # Model comparison: reads finished results only (no TabPFN / GP is run here)
 # ---------------------------------------------------------------------------------------
-MODEL_NAMES = {"V1": "V1 LightGBM + EWMA (system)", "V2": "V2 TabPFN, all returned labels",
+MODEL_NAMES = {"V1": "V1 LightGBM + EWMA", "V2": "V2 TabPFN, all returned labels",
                "V4": "V4 TabPFN, state-matched context", "B1": "B1 OGP-style GP, fixed sampling",
                "B2": "B2 OGP-style GP, variance sampling"}
 T975 = 2.776                                   # t quantile, 4 degrees of freedom (5 seeds)

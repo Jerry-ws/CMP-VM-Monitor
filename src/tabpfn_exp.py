@@ -5,7 +5,7 @@ Versions (all use the same replay, time split, fixed per-group sampling, delay 1
 5 seeds; EWMA bias correction + adaptive conformal interval are kept on top, and a
 separate "no bias correction" run uses ewma=0):
 
-  V1  LightGBM ensemble, retrained every 200 wafers on revealed labels (the system)
+  V1  LightGBM ensemble, retrained every 200 wafers on revealed labels
   V2  TabPFN, context = history + every label that has come back
   V3  TabPFN, context = the K_RECENT most recently returned labels, plus every
       returned label since the latest major maintenance of its group

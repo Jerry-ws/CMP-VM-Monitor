@@ -97,7 +97,7 @@ def figure(S, R):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     col = {"V1": "#1f77b4", "V2": "#ff7f0e", "V3": "#2ca02c", "V4": "#d62728"}
-    lab = {"V1": "V1 LightGBM (system)", "V2": "V2 TabPFN, all returned labels",
+    lab = {"V1": "V1 LightGBM + EWMA", "V2": "V2 TabPFN, all returned labels",
            "V3": "V3 TabPFN, recent labels", "V4": "V4 TabPFN, state-matched context"}
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.4))
     for v, x in S.groupby("version"):
