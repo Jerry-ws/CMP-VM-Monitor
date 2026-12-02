@@ -169,7 +169,7 @@ Here $`\mathcal H`$ is the history and $`\mathcal M`$ the set of wafers sent to 
 | | recent measurements only | 8.33 | 9.29 | 0.946 / 0.957 | +1.76 [+1.29, +2.21] | < 0.001 |
 | | picked by tool state | 6.35 | **5.88** | 0.970 / 0.985 | −0.23 [−0.56, +0.14] | 0.23 |
 
-"Picked by tool state" means 200 wafers from the same chamber group. They always include the group's 30 latest measurements, and the rest are the wafers closest in consumable usage and wafers since maintenance. Raw data: `results/tabpfn_*.csv`.
+"Picked by tool state" means 200 wafers from the same chamber group. They always include the group's 30 latest measurements, and the rest are the wafers closest in consumable usage and wafers since maintenance. Raw data: the files starting with `tabpfn_` in `results/`.
 </details>
 
 ## External baseline: NIST OGP-style
@@ -184,7 +184,7 @@ Han et al. (IEEE TSM 2025) proposed an online Gaussian process (OGP) VM on the s
 | OGP, variance sampling (measured share matched to budget) | 7.05 | 7.24 | 8.08 | 8.86 | 9.77 |
 | OGP, paper setting t = 0.8 (actual measured share) | 8.42 (18.3%) | 8.43 (9.5%) | 8.93 (4.9%) | 8.87 (3.2%) | 9.54 (1.4%) |
 
-- **Every version is significantly worse at every budget** (p < 0.001). The EWMA version was run at 10% only.
+- **Every version is significantly worse at every budget** (p < 0.001). The OGP + EWMA version was run at the 10% budget only.
 - **GP check on the official split**: on the official split, with plenty of labels and no delay, the GP is comparable to LightGBM (MSE 8.8–10.1 vs 8.8–9.7). The gap is therefore not caused by a weak GP implementation. A likely reason is that, with few and delayed labels, the GP adapts poorly to changes after maintenance: its post-maintenance RMSE is 8–10.5, against 5–7 for LightGBM.
 - **Sampling selection bias**: wafers chosen by variance are mostly atypical (RMSE 8.61 on them against 7.08 on unmeasured wafers). Updating the model on them may lower overall accuracy, and stretches of up to 411 wafers go unmeasured. This is a likely explanation, not a causal proof.
 - The GP's own 90% interval covers only 75–84% overall and 61–77% after maintenance. With this project's adaptive conformal step it rises to 86–91%.
@@ -202,7 +202,7 @@ Han et al. (IEEE TSM 2025) proposed an online Gaussian process (OGP) VM on the s
 | Sampling threshold | t-th percentile of predictive variance, t ≈ 0.8 | the t = 0.8 version is listed separately; the main version sets the threshold so the measured share equals the budget |
 | Compared with | EWMA, KF, BARX and other linear methods, two data groups | LightGBM and TabPFN, three groups, 5 budgets, 5 starting points |
 
-The paper's conclusion holds in its own setting (no metrology delay, linear competitors). This project did not reproduce that advantage in its setting. Raw data: `results/ogp_*.csv`, `results/ogp_benchmark.json`.
+The paper's conclusion holds in its own setting (no metrology delay, linear competitors). This project did not reproduce that advantage in its setting. Raw data: the files starting with `ogp_` in `results/`.
 </details>
 
 ## Sampling policies and ablations
@@ -240,8 +240,6 @@ If the interval does not widen with time since the last measurement or after mai
 </details>
 
 ## Research findings and negative results
-
-These attempts did not improve results, but they explain the choices made:
 
 - **Adaptive sampling and reinforcement learning**:
   - Dynamic programming gives the best measurement times in hindsight (`src/headroom.py`). Even knowing in advance when drift happens, that schedule is only 11–23% better than fixed sampling at a 10% budget.
