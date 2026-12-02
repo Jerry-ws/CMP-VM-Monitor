@@ -6,9 +6,9 @@ Metrology is a bottleneck in a wafer fab, and not every wafer can be measured. V
 
 This project uses real CMP data from PHM 2016 to compare three kinds of VM model under a **limited metrology budget with delayed measurement results**:
 
-- LightGBM with EWMA bias correction (this system)
+- LightGBM with EWMA bias correction (the original version)
 - the tabular foundation model TabPFN v2
-- an OGP-style re-implementation of the online Gaussian process published by NIST in 2025
+- the online Gaussian process published by NIST in 2025, which I implemented from the paper because the authors' code is not public
 
 Each model outputs an MRR prediction and a 90% prediction interval.
 
@@ -27,18 +27,19 @@ Each model outputs an MRR prediction and a 90% prediction interval.
 | No metrology, VM only | 8.20 | 8.32 | – |
 | NIST OGP-style, variance sampling | 7.24 | 8.71 | 90.1% |
 | NIST OGP-style, fixed sampling | 6.66 | 8.24 | 88.3% |
-| NIST OGP-style, fixed sampling + this system's EWMA | 6.21 | 6.62 | 89.1% |
+| NIST OGP-style, fixed sampling + the same EWMA | 6.21 | 6.62 | 89.1% |
 | Measure after maintenance (rule) | 5.75 | 5.66 | 90.7% |
-| **LightGBM + EWMA (this system)** | **5.29** | 5.84 | 91.8% |
+| **LightGBM + EWMA (original version)** | **5.29** | 5.84 | 91.8% |
 | **TabPFN v2 + EWMA** | **4.97** | **5.17** | 92.0% |
 | Reference: measure every wafer (LightGBM, same 10-wafer delay) | 4.57 | 4.12 | 89.7% |
 
 ![Test results](docs/img/test_results_en.png)
 
-- Measuring 10% gives this system about 80% of the RMSE improvement of measuring every wafer: (8.20 − 5.29) ÷ (8.20 − 4.57).
+- With 10% of wafers measured, TabPFN recovers 89% of the RMSE improvement of measuring every wafer, (8.20 − 4.97) ÷ (8.20 − 4.57). LightGBM recovers 80%, (8.20 − 5.29) ÷ (8.20 − 4.57).
+- Coverage is the share of actual values that fall inside the 90% prediction interval. It should be close to 90%; well below 90% means the interval is too narrow and overconfident.
 - Against the measure-after-maintenance rule, RMSE is 8% lower (p = 0.017) and false alarms fall from 43 to 15. At a 5% budget the gap is larger: 8 false alarms against 104.
 - TabPFN v2 is significantly better than LightGBM at 3–10% budgets (6–13% lower RMSE). At 20% and 1% no significant difference was observed.
-- NIST OGP-style is significantly worse at every budget (p < 0.001). Even with the same EWMA bias correction, its RMSE is 0.93 higher than this system's.
+- NIST OGP-style is significantly worse at every budget (p < 0.001). Even with the same EWMA bias correction, its RMSE is 0.93 higher than the original LightGBM version's.
 
 ## System overview
 
@@ -61,15 +62,16 @@ flowchart TD
 - Three chamber groups are handled separately: chambers 1–3 stage A (MRR ≈ 151), chambers 4–6 stage A (≈ 73) and stage B (≈ 80).
 - Each wafer's sensor signals become 75 features. These are statistics of pressures, rotation speeds and slurry flow, plus consumable usage and wafers since the last consumable change.
 - Consumable changes (dresser, head membrane, polishing pad) are detected from resets of the usage counters.
-- The original download links no longer work. `src/download.py` fetches Wayback Machine snapshots and checks their hashes. The data is not redistributed with this project.
+- The official download links no longer work, so `src/download.py` downloads the files from the Wayback Machine and checks that they are complete. The data belongs to the organisers and is not included in this repo.
 
 **Time-ordered replay**:
 
-- The first 20–30% of wafers is history in which every wafer was measured. The rest is replayed wafer by wafer in processing order, from 5 starting points (20%, 22.5%, 25%, 27.5%, 30%).
+- Wafers are sorted by processing time. The first part is treated as history in which every wafer was measured, and is used to train the models. The rest is simulated one wafer at a time, as if the model were running on the line.
+- I tried 5 split points between history and simulation (the first 20%, 22.5%, 25%, 27.5% and 30%) to check that the results do not depend on one lucky starting point.
 - A wafer sent to metrology reports its true value 10 wafers later. This delay is an experimental assumption, not a record from a real metrology station.
 - The model never sees the true value of an unmeasured wafer; it is used only for scoring afterwards.
 - `tests/test_no_leak.py` checks that at every step the model can only use measurements that have already come back. It covers delays of 0, 10 and 30 wafers.
-- The data has no spec limits, so each group's history median ± 3 robust standard deviations is used to count false alarms.
+- The data has no spec limits, so I estimated them from the history: each group's median plus and minus 3 robust standard deviations (a spread measure that a few extreme values cannot inflate). A false alarm is a wafer whose VM prediction is outside this range while its actual value is inside.
 
 **Statistical tests**:
 - Two methods at the same budget are compared with a paired block bootstrap: blocks of 50 wafers, the same blocks resampled for both methods, 2,000 resamples.
@@ -77,9 +79,9 @@ flowchart TD
 
 ## Method
 
-**VM model (LightGBM)**: the base prediction $f(x_t)$ is the average of 3 LightGBM models, retrained every 200 wafers on the measurements returned so far.
+**VM model (LightGBM)**: the base prediction $`f(x_t)`$ is the average of 3 LightGBM models, retrained every 200 wafers on the measurements returned so far.
 
-**EWMA bias correction**: each chamber group $g$ tracks its own bias $b_g$. When the measurement $y_j$ of wafer $j$ comes back:
+**EWMA bias correction**: each chamber group $`g`$ tracks its own bias $`b_g`$. When the measurement $`y_j`$ of wafer $`j`$ comes back:
 
 ```math
 b_g \leftarrow (1-\lambda)\,b_g + \lambda\,\bigl(y_j - f(x_j)\bigr), \qquad \lambda = 0.3
@@ -89,11 +91,11 @@ b_g \leftarrow (1-\lambda)\,b_g + \lambda\,\bigl(y_j - f(x_j)\bigr), \qquad \lam
 \hat y_t = f(x_t) + b_g
 ```
 
-Without this step RMSE rises from 5.29 to 6.56. It is the main source of the system's gain.
+In plain terms, the new bias is 70% of the old bias plus 30% of the latest measured error, and it is added to every following prediction. Without this step RMSE rises from 5.29 to 6.56. It is the main source of the LightGBM version's gain.
 
-**90% prediction interval**: the width follows the uncertainty of the bias, $P_g$, and adaptive conformal prediction corrects the actual coverage.
+**90% prediction interval**: the width adjusts automatically; nobody sets it by hand. It follows the uncertainty of the bias, $`P_g`$, and adaptive conformal prediction corrects the actual coverage.
 
-- Each wafer adds $q$ to the bias uncertainty, and a dresser or head change adds $J$ more.
+- Each wafer adds $`q`$ to the bias uncertainty, and a dresser or head change adds $`J`$ more.
 - When a measurement comes back, the uncertainty shrinks with a Kalman gain:
 
 ```math
@@ -106,14 +108,14 @@ K = \frac{P_g}{P_g + R_t}, \qquad P_g \leftarrow (1-K)\,P_g
 \sigma_t = \sqrt{P_g + R_t}, \qquad R_t = \sigma_n^2 + s_t^2
 ```
 
-  where $s_t$ is the standard deviation of the 3 models' predictions. $q$, $J$ and the noise variance $\sigma_n^2$ are estimated from the variogram of the history residuals.
-- The half-width is the $(1-\alpha_t)$ quantile of the group's last 60 standardised residuals $|y_j-\hat y_j|/\sigma_j$:
+  where $`s_t`$ is the standard deviation of the 3 models' predictions. $`q`$, $`J`$ and the noise variance $`\sigma_n^2`$ are estimated from the variogram of the history residuals.
+- The half-width is the $`(1-\alpha_t)`$ quantile of the group's last 60 standardised residuals $`|y_j-\hat y_j|/\sigma_j`$:
 
 ```math
 h_t = Q_{1-\alpha_t}\!\left(\left\{\tfrac{|y_j-\hat y_j|}{\sigma_j}\right\}\right)\cdot \sigma_t
 ```
 
-- Each returned wafer adjusts $\alpha_t$ depending on whether it fell inside its interval (target $\alpha = 0.1$, step $\gamma = 0.01$):
+- Each returned wafer adjusts $`\alpha_t`$ depending on whether it fell inside its interval (target $`\alpha = 0.1`$, step $`\gamma = 0.01`$):
 
 ```math
 \alpha_t \leftarrow \mathrm{clip}\Bigl(\alpha_t + \gamma\,\bigl(\alpha - \mathbf 1[\,|y_j-\hat y_j| > h_j\,]\bigr),\ 0.01,\ 0.5\Bigr)
@@ -129,7 +131,7 @@ h_t = Q_{1-\alpha_t}\!\left(\left\{\tfrac{|y_j-\hat y_j|}{\sigma_j}\right\}\righ
 \mathcal C_t = \mathcal H \cup \{(x_j, y_j) : j \in \mathcal M,\ j + 10 \le t\}
 ```
 
-Here $\mathcal H$ is the history and $\mathcal M$ the set of wafers sent to metrology. The context is rebuilt every 20 wafers. Everything else (EWMA, prediction interval, sampling) is the same as in the LightGBM version.
+Here $`\mathcal H`$ is the history and $`\mathcal M`$ the set of wafers sent to metrology. The context is rebuilt every 20 wafers. Everything else (EWMA, prediction interval, sampling) is the same as in the LightGBM version.
 
 **Sampling**: each chamber group measures one wafer every fixed number of wafers, so a 10% budget means one in 10.
 
@@ -137,7 +139,7 @@ Here $\mathcal H$ is the history and $\mathcal M$ the set of wafers sent to metr
 
 | Metrology budget | 20% | 10% | 5% | 3% | 1% |
 |---|---|---|---|---|---|
-| LightGBM + EWMA (this system) | 4.97 | 5.29 | 5.56 | 6.30 | 6.57 |
+| LightGBM + EWMA (original version) | 4.97 | 5.29 | 5.56 | 6.30 | 6.57 |
 | TabPFN v2 + EWMA | 4.92 | **4.97** | **5.16** | **5.51** | 6.81 |
 | Difference | no significant difference observed | **−6%** | **−7%** | **−13%** | no significant difference observed |
 
@@ -172,20 +174,20 @@ Here $\mathcal H$ is the history and $\mathcal M$ the set of wafers sent to metr
 
 ## External baseline: NIST OGP-style
 
-Han et al. (IEEE TSM 2025) proposed an online Gaussian process (OGP) VM on the same PHM 2016 data, with dynamic sampling driven by the predictive variance. The authors' code is not released, so this project re-implements it from the paper text. It runs in the same replay, with the same 10-wafer delay and the same 5 starting points. This is an OGP-style implementation, not a full reproduction.
+Han et al. (IEEE TSM 2025) proposed an online Gaussian process (OGP) VM on the same PHM 2016 data, with dynamic sampling driven by the predictive variance. The authors' code is not released, so I implemented it from the paper text. It runs in the same replay, with the same 10-wafer delay and the same 5 starting points. This is an OGP-style implementation, not a full reproduction.
 
 | Metrology budget | 20% | 10% | 5% | 3% | 1% |
 |---|---|---|---|---|---|
-| LightGBM + EWMA (this system) | **4.97** | **5.29** | **5.56** | **6.30** | **6.57** |
+| LightGBM + EWMA (original version) | **4.97** | **5.29** | **5.56** | **6.30** | **6.57** |
 | OGP, fixed sampling | 6.39 | 6.66 | 7.39 | 7.97 | 9.33 |
 | OGP, fixed sampling + EWMA | – | 6.21 | – | – | – |
 | OGP, variance sampling (measured share matched to budget) | 7.05 | 7.24 | 8.08 | 8.86 | 9.77 |
 | OGP, paper setting t = 0.8 (actual measured share) | 8.42 (18.3%) | 8.43 (9.5%) | 8.93 (4.9%) | 8.87 (3.2%) | 9.54 (1.4%) |
 
 - **Every version is significantly worse at every budget** (p < 0.001). The EWMA version was run at 10% only.
-- **GP check on the official split**: on the official split, with plenty of labels and no delay, the GP is comparable to LightGBM (MSE 8.8–10.1 vs 8.8–9.7). The gap is therefore not caused by a weak GP implementation. A likely reason is that, with few and delayed labels, the GP adapts poorly to changes after maintenance: its post-maintenance RMSE is 8–10.5, against 5–7 for this system.
+- **GP check on the official split**: on the official split, with plenty of labels and no delay, the GP is comparable to LightGBM (MSE 8.8–10.1 vs 8.8–9.7). The gap is therefore not caused by a weak GP implementation. A likely reason is that, with few and delayed labels, the GP adapts poorly to changes after maintenance: its post-maintenance RMSE is 8–10.5, against 5–7 for the original LightGBM version.
 - **Sampling selection bias**: wafers chosen by variance are mostly atypical (RMSE 8.61 on them against 7.08 on unmeasured wafers). Updating the model on them may lower overall accuracy, and stretches of up to 411 wafers go unmeasured. This is a likely explanation, not a causal proof.
-- The GP's own 90% interval covers only 75–84% overall and 61–77% after maintenance. With this system's adaptive conformal step it rises to 86–91%.
+- The GP's own 90% interval covers only 75–84% overall and 61–77% after maintenance. With this project's adaptive conformal step it rises to 86–91%.
 - A Matern kernel showed no significant difference (p = 0.20), and a single GP shared by all groups was worse, so one GP per group is kept.
 
 <details>
@@ -211,22 +213,22 @@ The paper's conclusion holds in its own setting (no metrology delay, linear comp
 | Sampling policy | Share measured | RMSE | Coverage | False alarms |
 |---|---|---|---|---|
 | No metrology | 0% | 8.20 | – | – |
-| **Fixed per-group sampling (this system)** | 10.0% | **5.29** | 91.8% | **15** |
+| **Fixed per-group sampling (original version)** | 10.0% | **5.29** | 91.8% | **15** |
 | Budget allocated by drift speed | 9.8% | 5.27 | 91.2% | 17 |
 | Most uncertain wafers | 10.9% | 5.32 | 91.7% | 25 |
 | Random | 10.1% | 5.54 | 91.7% | 28 |
 | Measure after maintenance (rule) | 8.5% | 5.75 | 90.7% | 43 |
 | Measure every wafer | 100% | 4.57 | 89.7% | 19 |
 
-At a 10% budget the rule used only 8.5%. At a 15% budget it actually used 13.3%, and its RMSE of 5.36 was still worse than this system at 10%. At 15% and 20% no significant difference was observed between the two. Each 10 wafers of metrology delay adds about 0.4–0.5 RMSE.
+At a 10% budget the rule used only 8.5%. At a 15% budget it actually used 13.3%, and its RMSE of 5.36 was still worse than the original version at 10%. At 15% and 20% no significant difference was observed between the two. Each 10 wafers of metrology delay adds about 0.4–0.5 RMSE.
 </details>
 
 <details>
 <summary>Ablations (10% budget)</summary>
 
-| Version | RMSE | Difference from system | p | Coverage (all / after maintenance) |
+| Version | RMSE | Difference from original | p | Coverage (all / after maintenance) |
 |---|---|---|---|---|
-| This system | 5.29 | – | – | 91.8% / 92.7% |
+| Original version | 5.29 | – | – | 91.8% / 92.7% |
 | No bias correction | 6.56 | +1.27 | 0.002 | 90.6% / 91.9% |
 | EWMA weight 0.1 | 5.71 | +0.42 | 0.004 | |
 | EWMA weight 0.5 | 5.24 | −0.05 | 0.10 | |
@@ -245,7 +247,7 @@ These attempts did not improve results, but they explain the choices made:
   - Dynamic programming gives the best measurement times in hindsight (`src/headroom.py`). Even knowing in advance when drift happens, that schedule is only 11–23% better than fixed sampling at a 10% budget.
   - None of the runnable policies captured that gap (about 0% gain): allocation by drift speed, a Kalman filter, the most-uncertain-wafer policy and a Lagrangian look-ahead (`src/lookahead.py`).
   - With the current features, the experiments do not show enough benefit to justify reinforcement learning. Signals that show drift early, such as FDC features, are more likely to help.
-- **Choosing the most uncertain wafers** causes sampling selection bias and pulls the bias correction off. It appeared both in this system's version and in NIST OGP's variance sampling.
+- **Choosing the most uncertain wafers** causes sampling selection bias and pulls the bias correction off. It appeared both in this project's own version and in NIST OGP's variance sampling.
 - **TabPFN with recent measurements only**: dropping the history made results worse at almost every budget.
 - **TabPFN with EWMA corrects the same bias twice**: EWMA is essential for LightGBM but does not help TabPFN, because the context already holds the latest measurements. For the recent-only and tool-state versions, removing EWMA was even slightly better (p ≈ 0.04–0.06).
 - **Random splits are optimistic**: on the official split LightGBM reaches MSE 9.73 (RMSE 3.12). In the time-ordered replay, even measuring every wafer gives RMSE 4.57.
@@ -275,7 +277,7 @@ There is also a REST API (`uvicorn app.api:app`): `/groups`, `/groups/{group}`, 
 - Metrology delay is a fixed 10 wafers, with no model of the metrology queue or its cost.
 - MRR was scaled by the organisers and has no physical unit; the spec limits are estimated from the history.
 - There are only 15 out-of-spec episodes, mostly single wafers. That is too few for detection rates to compare methods.
-- NIST OGP is re-implemented from the paper text. Its features and sampling threshold may differ from the authors' version.
+- NIST OGP is implemented from the paper text. Its features and sampling threshold may differ from the authors' version.
 - Everything is an offline replay; the system has not been used on a production line.
 
 ## Environment and reproduction
